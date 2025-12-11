@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>6 meses contigo, Michell</title>
+<style>
+  html,body {
+    margin:0; padding:0;
+    background:#000;
+    overflow:hidden;
+    font-family: "Segoe UI", sans-serif;
+  }
+  canvas { position:fixed; inset:0; display:block; z-index:0; }
+
+  /* Texto dentro del corazón */
+  .mensaje {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 70%;
+    max-width: 600px;
+    text-align: center;
+    color: #ffd6eb;
+    font-size: clamp(14px, 2.2vw, 20px);
+    line-height: 1.45;
+    z-index: 10;
+    text-shadow: 0 0 8px rgba(255,120,170,0.8), 0 0 18px rgba(255,80,130,0.6);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div class="mensaje">
+  Gracias por ser tú, por estar aquí,<br>
+  por hacer de estos 6 meses algo tan mágico.<br>
+  Hoy celebro cada instante contigo,<br>
+  y me emociona todo lo que aún nos queda por vivir.
+</div>
+
+<script>
+/* Canvas */
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+function resize() {
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+}
+resize();
+addEventListener("resize", resize);
+
+const rand = (a,b) => Math.random()*(b-a)+a;
+
+/* ============================
+   1. Estrellas dinámicas
+   ============================ */
+const stars = [];
+for (let i=0; i<150; i++){
+  stars.push({
+    x: rand(0, innerWidth),
+    y: rand(0, innerHeight),
+    size: rand(0.4, 1.4),
+    baseAlpha: rand(0.2, 0.8),
+    speed: rand(0.002, 0.01),
+    offset: Math.random()*100
+  });
+}
+function drawStars(){
+  for (let s of stars){
+    const alpha = s.baseAlpha + Math.sin((Date.now()*s.speed) + s.offset)*0.25;
+    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.size, 0, Math.PI*2);
+    ctx.fill();
+  }
+}
+
+/* ============================
+   2. Lluvia de corazones
+   ============================ */
+const hearts = [];
+for(let i=0;i<35;i++){
+  hearts.push({
+    x: rand(0, innerWidth),
+    y: rand(-innerHeight, 0),
+    size: rand(10, 24),
+    speedY: rand(0.3, 1),
+    speedX: rand(-0.2, 0.2),
+    alpha: rand(0.3, 0.8)
+  });
+}
+
+function drawHeart(x, y, size, alpha){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size/50, size/50);
+
+  ctx.beginPath();
+  ctx.fillStyle = `rgba(255,100,150,${alpha})`;
+
+  ctx.moveTo(0, 15);
+  ctx.bezierCurveTo(0, -10, -25, -10, -25, 10);
+  ctx.bezierCurveTo(-25, 30, 0, 45, 0, 55);
+  ctx.bezierCurveTo(0, 45, 25, 30, 25, 10);
+  ctx.bezierCurveTo(25, -10, 0, -10, 0, 15);
+
+  ctx.fill();
+  ctx.restore();
+}
+
+function updateHearts(){
+  for(let h of hearts){
+    h.y += h.speedY;
+    h.x += h.speedX;
+
+    if (h.y > innerHeight+40){
+      h.y = rand(-200, -40);
+      h.x = rand(0, innerWidth);
+    }
+    drawHeart(h.x, h.y, h.size, h.alpha);
+  }
+}
+
+/* ============================
+   3. Corazón de partículas
+   ============================ */
+const particles = [];
+const heartPoints = [];
+
+function generateHeartPoints(){
+  heartPoints.length = 0;
+  const scale = 14;
+
+  for (let t = 0; t < Math.PI * 2; t += 0.1){
+    const x = 16 * Math.sin(t)**3;
+    const y = 13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t);
+    heartPoints.push({x:x*scale, y:-y*scale});
+  }
+}
+generateHeartPoints();
+
+class Particle {
+  constructor(){
+    this.reset();
+  }
+  reset(){
+    const p = heartPoints[Math.floor(rand(0, heartPoints.length))];
+    this.x = p.x + innerWidth/2;
+    this.y = p.y + innerHeight/2;
+    this.alpha = rand(0.4, 1);
+    this.size = rand(1, 3.2);
+    this.life = rand(40, 120);
+    this.hue = rand(330, 360);
+  }
+  update(){
+    this.alpha -= 0.008;
+    this.life--;
+    if (this.life <= 0 || this.alpha <= 0) this.reset();
+  }
+  draw(){
+    ctx.beginPath();
+    ctx.fillStyle = `hsla(${this.hue},100%,70%,${this.alpha})`;
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+    ctx.fill();
+  }
+}
+
+for (let i=0; i<350; i++){
+  particles.push(new Particle());
+}
+
+/* ============================
+   LOOP
+   ============================ */
+function loop(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  drawStars();
+  updateHearts();
+
+  for (let p of particles){
+    p.update();
+    p.draw();
+  }
+
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+
+</body>
+</html>
